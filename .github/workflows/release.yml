@@ -1,0 +1,69 @@
+name: Release
+
+# Publishes a protocol release on version tags.
+#
+# Triggers:
+#   - push of a version tag (v0.1.0)  -> validates the tag, runs tests,
+#                                        creates a GitHub Release
+#
+# The tag must match `ProtocolVersion` in protocol.go (the constant
+# and the tag move together — see docs/VERSIONING.md). A mismatch
+# fails the workflow before anything is published.
+#
+# Consumers pin this module in go.mod at the released version
+# (e.g. github.com/uForge-dev/uforge-worker-protocol v0.1.0); the Go
+# module proxy picks the tag up automatically once it exists.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Validate tag and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify tag matches ProtocolVersion
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(grep -oE 'const ProtocolVersion = "[^"]+"' protocol.go | cut -d'"' -f2)
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag v$tag does not match ProtocolVersion \"$version\" in protocol.go."
+            echo "Bump the constant and the tag together (see docs/VERSIONING.md)."
+            exit 1
+          fi
+          echo "Tag v$tag matches ProtocolVersion $version."
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: vet
+        run: make vet
+
+      - name: test
+        run: make test
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "uforge-worker-protocol $GITHUB_REF_NAME" \
+            --generate-notes
