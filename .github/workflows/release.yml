@@ -11,9 +11,10 @@ name: Release
 #                                        creates a GitHub Release
 #                                        (for hand-tagged releases)
 #
-# The tag must match `ProtocolVersion` in protocol.go (the constant
-# and the tag move together — see docs/VERSIONING.md). A mismatch
-# fails the workflow before anything is published.
+# Both paths share the steps in .github/actions/release (verify tag,
+# gofmt/vet/test, create release) so they cannot diverge. The tag must
+# match `ProtocolVersion` in protocol.go (the constant and the tag
+# move together — see docs/VERSIONING.md).
 #
 # Consumers pin this module in go.mod at the released version
 # (e.g. github.com/uForge-dev/uforge-worker-protocol v0.1.0); the Go
@@ -94,24 +95,6 @@ jobs:
           p.write_text(t)
           PYEOF
 
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: gofmt
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "Unformatted files:"; echo "$unformatted"; exit 1
-          fi
-
-      - name: vet
-        run: make vet
-
-      - name: test
-        run: make test
-
       - name: Commit, tag and push
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -125,14 +108,10 @@ jobs:
           git push origin HEAD
           git push origin "$TAG"
 
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          gh release create "$TAG" \
-            --title "uforge-worker-protocol $TAG" \
-            --generate-notes
+      - name: Publish release
+        uses: ./.github/actions/release
+        with:
+          tag: ${{ steps.version.outputs.tag }}
 
   release:
     name: Validate tag and publish GitHub Release
@@ -140,39 +119,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+
+      - name: Publish release
+        uses: ./.github/actions/release
         with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Verify tag matches ProtocolVersion
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          version=$(grep -oE 'const ProtocolVersion = "[^"]+"' protocol.go | cut -d'"' -f2)
-          if [ "$tag" != "$version" ]; then
-            echo "::error::Tag v$tag does not match ProtocolVersion \"$version\" in protocol.go."
-            echo "Bump the constant and the tag together (see docs/VERSIONING.md)."
-            exit 1
-          fi
-          echo "Tag v$tag matches ProtocolVersion $version."
-
-      - name: gofmt
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "Unformatted files:"; echo "$unformatted"; exit 1
-          fi
-
-      - name: vet
-        run: make vet
-
-      - name: test
-        run: make test
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "uforge-worker-protocol $GITHUB_REF_NAME" \
-            --generate-notes
+          tag: ${{ github.ref_name }}

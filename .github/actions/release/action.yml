@@ -1,0 +1,59 @@
+name: Publish protocol release
+description: >-
+  Shared release steps for the Release workflow: verify the tag matches
+  ProtocolVersion, run gofmt/vet/test, and create the GitHub Release.
+  Used by both the manual bump-and-tag job and the tag-push job so the
+  two paths cannot diverge.
+
+inputs:
+  tag:
+    description: "Release tag to publish (e.g. v0.1.0)"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Verify tag matches ProtocolVersion
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+      run: |
+        tag="${TAG#v}"
+        version=$(grep -oE 'const ProtocolVersion = "[^"]+"' protocol.go | cut -d'"' -f2)
+        if [ "$tag" != "$version" ]; then
+          echo "::error::Tag v$tag does not match ProtocolVersion \"$version\" in protocol.go."
+          echo "Bump the constant and the tag together (see docs/VERSIONING.md)."
+          exit 1
+        fi
+        echo "Tag v$tag matches ProtocolVersion $version."
+
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+        cache: true
+
+    - name: gofmt
+      shell: bash
+      run: |
+        unformatted=$(gofmt -l .)
+        if [ -n "$unformatted" ]; then
+          echo "Unformatted files:"; echo "$unformatted"; exit 1
+        fi
+
+    - name: vet
+      shell: bash
+      run: make vet
+
+    - name: test
+      shell: bash
+      run: make test
+
+    - name: Create GitHub Release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        gh release create "$TAG" \
+          --title "uforge-worker-protocol $TAG" \
+          --generate-notes
