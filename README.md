@@ -92,6 +92,14 @@ release notes.
 
 ## How to release a new version
 
+**Automated (recommended):** Actions → *Release* → *Run workflow* →
+pick the bump type (`patch` / `minor` / `major`). The workflow bumps
+`ProtocolVersion`, adds a dated changelog heading, commits, tags
+`vX.Y.Z`, pushes, and creates the GitHub Release. Afterwards, fill
+in the changelog entry it left as a TODO.
+
+**Manual:**
+
 1. Make the wire change and sync the docs (see the checklist in
    [`AGENTS.md`](./AGENTS.md)).
 2. Bump `ProtocolVersion` in `protocol.go` (MAJOR = breaking,

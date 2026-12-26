@@ -56,9 +56,19 @@ consumer a precise compatibility statement:
 
 ## Release process
 
+**Automated:** run the *Release* workflow manually (Actions →
+*Release* → *Run workflow*, pick `patch`/`minor`/`major`). It bumps
+`ProtocolVersion`, prepends a dated changelog heading (fill in the
+TODO it leaves), commits as `github-actions[bot]`, tags
+`vMAJOR.MINOR.PATCH`, pushes, and creates the GitHub Release.
+
+**Manual:**
+
 1. Make the wire change + docs sync (see `AGENTS.md` checklist).
-2. Bump `ProtocolVersion` per the table above.
-3. Tag `vMAJOR.MINOR.PATCH`, push.
+2. Bump `ProtocolVersion` per the table above; add the changelog
+   entry.
+3. Tag `vMAJOR.MINOR.PATCH` (must match the constant), push — the
+   release workflow validates and publishes.
 4. Bump the pin in `uforge` and `uforge-worker-docker` (`go get` +
    `go mod tidy`), verify tests on both sides.
 

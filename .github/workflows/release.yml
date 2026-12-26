@@ -1,10 +1,15 @@
 name: Release
 
-# Publishes a protocol release on version tags.
+# Publishes a protocol release.
 #
 # Triggers:
-#   - push of a version tag (v0.1.0)  -> validates the tag, runs tests,
+#   - workflow_dispatch (manual)     -> bumps ProtocolVersion, updates
+#                                        the changelog heading, commits,
+#                                        tags vX.Y.Z, pushes, and creates
+#                                        the GitHub Release (one run)
+#   - push of a version tag (v0.1.0) -> validates the tag, runs tests,
 #                                        creates a GitHub Release
+#                                        (for hand-tagged releases)
 #
 # The tag must match `ProtocolVersion` in protocol.go (the constant
 # and the tag move together — see docs/VERSIONING.md). A mismatch
@@ -17,6 +22,14 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version component to bump"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
 
 permissions:
   contents: write
@@ -26,8 +39,104 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  bump-and-tag:
+    name: Bump version, tag and release
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          current=$(grep -oE 'const ProtocolVersion = "[^"]+"' protocol.go | cut -d'"' -f2)
+          IFS=. read -r major minor patch <<< "$current"
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "::error::Unknown bump type: $BUMP"; exit 1 ;;
+          esac
+          next="$major.$minor.$patch"
+          echo "Bumping $current -> $next ($BUMP)"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "tag=v$next" >> "$GITHUB_OUTPUT"
+
+      - name: Refuse if tag already exists
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists; bump from a newer ProtocolVersion."
+            exit 1
+          fi
+
+      - name: Update ProtocolVersion and changelog heading
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          sed -i "s/const ProtocolVersion = \"[^\"]*\"/const ProtocolVersion = \"$NEXT\"/" protocol.go
+          # Prepend a dated heading above the newest changelog entry so
+          # the release commit carries a placeholder to fill in.
+          python3 - <<PYEOF
+          import pathlib, datetime
+          p = pathlib.Path("docs/VERSIONING.md")
+          t = p.read_text()
+          today = datetime.date.today().isoformat()
+          heading = f"### $NEXT ({today})\n\n<!-- TODO: describe this release -->\n\n"
+          marker = "## Changelog\n"
+          assert marker in t
+          t = t.replace(marker, marker + "\n" + heading, 1)
+          p.write_text(t)
+          PYEOF
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: vet
+        run: make vet
+
+      - name: test
+        run: make test
+
+      - name: Commit, tag and push
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add protocol.go docs/VERSIONING.md
+          git commit -m "chore(release): v$NEXT"
+          git tag "$TAG"
+          git push origin HEAD
+          git push origin "$TAG"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" \
+            --title "uforge-worker-protocol $TAG" \
+            --generate-notes
+
   release:
     name: Validate tag and publish GitHub Release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
