@@ -89,3 +89,25 @@ Consumers pin this module in `go.mod` at a released version
 protocol development only). A Citadel release
 that changes the protocol notes the minimum protocol version in its
 release notes.
+
+## How to release a new version
+
+1. Make the wire change and sync the docs (see the checklist in
+   [`AGENTS.md`](./AGENTS.md)).
+2. Bump `ProtocolVersion` in `protocol.go` (MAJOR = breaking,
+   MINOR = additive, PATCH = docs-only) and add a changelog entry
+   in [`docs/VERSIONING.md`](./docs/VERSIONING.md).
+3. Verify locally: `make test && make vet`.
+4. Commit, then tag and push — the tag must match the constant
+   (the release workflow enforces this):
+
+   ```bash
+   git tag v0.0.2   # must equal ProtocolVersion, with the v prefix
+   git push origin main v0.0.2
+   ```
+
+5. The [release workflow](./.github/workflows/release.yml) validates
+   the tag, runs the tests, and creates a GitHub Release.
+6. Bump the pin in consumers (`uforge`, `uforge-worker-docker`):
+   `go get github.com/uForge-dev/uforge-worker-protocol@v0.0.2`,
+   then `go mod tidy` and run their tests.
