@@ -48,9 +48,9 @@ consumer a precise compatibility statement:
   old Citadel does not set.
 - **Renames** follow the `SCRYFORGE_*` mirror pattern: set both
   names for one transition period, prefer the new name on read.
-- **Consumers pin** this module in `go.mod` (`v0.x.y`). Local
-  development uses `replace` directives against sibling checkouts;
-  published builds pin a released version. A Citadel release that
+- **Consumers pin** this module in `go.mod` at a released version
+  (`v0.x.y`). A temporary `replace` to a sibling checkout is for
+  protocol development only — never commit one. A Citadel release that
   changes the protocol notes the minimum `ProtocolVersion` in its
   release notes.
 

@@ -84,7 +84,8 @@ make test   # go test ./...
 make vet    # go vet ./...
 ```
 
-Consumers pin this module in `go.mod` (`require` + `replace` while
-developing locally against a sibling checkout). A Citadel release
+Consumers pin this module in `go.mod` at a released version
+(`v0.0.1`+; a temporary `replace` to a sibling checkout is for
+protocol development only). A Citadel release
 that changes the protocol notes the minimum protocol version in its
 release notes.
