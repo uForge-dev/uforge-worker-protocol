@@ -74,6 +74,11 @@ TODO it leaves), commits as `github-actions[bot]`, tags
 
 ## Changelog
 
+### 0.0.2 (2026-12-26)
+
+<!-- TODO: describe this release -->
+
+
 ### 0.0.1 (2026-12-26)
 
 Initial extraction from the uForge monorepo's `internal/harness`

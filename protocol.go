@@ -159,7 +159,7 @@ const (
 // move together: a release bumps the tag and, when the wire changes,
 // this constant. See docs/VERSIONING.md. Plan 31 in the uForge repo
 // adds HELLO identity + negotiation on top of this version.
-const ProtocolVersion = "0.0.1"
+const ProtocolVersion = "0.0.2"
 
 // ProtocolMajor returns the MAJOR component of ProtocolVersion — the
 // compatibility boundary negotiation compares (plan 31).
