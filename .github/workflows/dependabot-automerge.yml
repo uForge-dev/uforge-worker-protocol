@@ -1,0 +1,58 @@
+name: Dependabot automerge
+
+# Auto-merges Dependabot PRs once every CI check on the PR has passed.
+#
+# Why not GitHub's native auto-merge (`gh pr merge --auto`)? This is a
+# private repository without branch protection / rulesets (those need
+# GitHub Pro), so native auto-merge would merge immediately, before CI
+# finishes. Instead this workflow waits for the PR's checks to complete
+# and merges only when they are all green; a red check leaves the PR
+# open for manual review. The 7-day cooldown in .github/dependabot.yml
+# keeps freshly released versions out of these PRs in the first place.
+#
+# Merges use a merge commit, matching the existing Dependabot history.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    name: Merge when CI is green
+    # Dependabot PRs only. Gate on the PR author, not github.actor
+    # (whoever triggered the event): a human pushing a fix to a
+    # Dependabot branch still automerges, and no other PR can match.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for checks and merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Fail closed: re-verify via the REST API that this is a
+          # Dependabot-authored PR on a dependabot/* branch before
+          # merging, regardless of how the workflow was triggered.
+          pr_json=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER")
+          author=$(echo "$pr_json" | jq -r '.user.login')
+          head_ref=$(echo "$pr_json" | jq -r '.head.ref')
+          if [ "$author" != "dependabot[bot]" ]; then
+            echo "::error::Refusing to automerge PR authored by $author"
+            exit 1
+          fi
+          case "$head_ref" in
+            dependabot/*) ;;
+            *)
+              echo "::error::Refusing to automerge PR from branch $head_ref"
+              exit 1
+              ;;
+          esac
+          # `gh pr checks --watch` exits non-zero when any check fails
+          # (or times out), so a failing PR is simply left unmerged.
+          gh pr checks "$PR_URL" --watch --interval 30
+          gh pr merge "$PR_URL" --merge

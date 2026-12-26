@@ -1,0 +1,40 @@
+# Dependabot configuration for uforge-worker-protocol.
+# Docs: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+#
+# Version updates wait out a 7-day cooldown after release (security
+# updates are exempt — GitHub does not apply cooldown to them).
+# Dependabot PRs auto-merge once CI is green via
+# .github/workflows/dependabot-automerge.yml.
+version: 2
+updates:
+  # Go modules (go.mod/go.sum at the repo root).
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "go"
+    commit-message:
+      prefix: "chore(deps): "
+      include: "scope"
+
+  # GitHub Actions workflows (.github/workflows/*.yml).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "chore(deps): "
+      include: "scope"
