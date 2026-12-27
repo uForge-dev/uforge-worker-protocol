@@ -64,6 +64,20 @@ verify each item that applies:
 - **No implementation here.** Adapters (mock/local/omp), checkout,
   watchdog, and credential handling live in the consumer repos. This
   module stays dependency-free (standard library only).
+- **SCM-agnostic — no provider-specific surface.** The protocol
+  describes the Citadel↔Golem session only; it must stay neutral
+  about source-control providers (GitHub, GitLab, Bitbucket, …) and
+  CI systems. Do not add frame types, fields, or env vars named for
+  a specific SCM/CI (e.g. no `GITHUB_ACTIONS`, `PR_FEEDBACK`-style
+  provider events beyond the generic `PR_READY`/`pr_url` already
+  here, no workflow-run/check-run shapes). Provider-specific
+  bookkeeping — PR feedback polling, GitHub Actions runs, review
+  publishing — lives Citadel-side in the consumer repo
+  (`uForge-dev/uforge`, `internal/pool/`), using Citadel-local
+  event-type literals where a frame-shaped summary is needed; it
+  never crosses the Golem socket. If a future worker genuinely
+  needs SCM/CI data at exec time, generalize it provider-neutrally
+  (e.g. a generic `pr_url`) rather than naming a provider.
 - **Audience split:** `README.md` is human-readable and concise;
   detail lives in `docs/`. `AGENTS.md` (this file) is agent-readable
   and detailed. Keep both current — see the sync checklist above.
