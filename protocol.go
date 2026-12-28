@@ -159,7 +159,7 @@ const (
 // move together: a release bumps the tag and, when the wire changes,
 // this constant. See docs/VERSIONING.md. Plan 31 in the uForge repo
 // adds HELLO identity + negotiation on top of this version.
-const ProtocolVersion = "0.0.2"
+const ProtocolVersion = "0.0.3"
 
 // ProtocolMajor returns the MAJOR component of ProtocolVersion — the
 // compatibility boundary negotiation compares (plan 31).
@@ -421,7 +421,7 @@ type ToolMetadata struct {
 // TodoItem is one entry of a todo-kind tool call's task list.
 type TodoItem struct {
 	Text   string `json:"text"`
-	Status string `json:"status,omitempty"` // not-started | in-progress | completed
+	Status string `json:"status,omitempty"` // not-started | in-progress | completed | abandoned
 }
 
 // ToolKindTodo is the kind for todo-list tools (the VS Code-style

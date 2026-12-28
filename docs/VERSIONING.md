@@ -74,6 +74,14 @@ TODO it leaves), commits as `github-actions[bot]`, tags
 
 ## Changelog
 
+### 0.0.3 (2026-12-28)
+
+Documentation clarification: `TodoItem.Status` may also be
+`abandoned` (omp's `drop` op), and `tool_metadata.todos` on
+todo-kind frames carries the full post-call task list. No wire
+shape change — the field and its existing values are unchanged;
+consumers that switch on status should tolerate `abandoned`.
+
 ### 0.0.2 (2026-12-26)
 
 <!-- TODO: describe this release -->

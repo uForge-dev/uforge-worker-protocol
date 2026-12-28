@@ -76,7 +76,7 @@ emit them; the Citadel never sends them over the Golem socket.
 | `TurnStatus` | `turn_status` | `TURN_*` — `working`, `completed`, `stopped`, `failed` |
 | `DurationMs` | `duration_ms` | `TOOL_END`, `TURN_END` |
 | `InputTokens` / `OutputTokens` | `input_tokens` / `output_tokens` | `TURN_END` — when the harness reports usage |
-| `ToolMetadata` | `tool_metadata` | `TOOL_*` — typed per-kind detail (`ToolMetadata` struct) |
+| `ToolMetadata` | `tool_metadata` | `TOOL_*` — typed per-kind detail (`ToolMetadata` struct); for `todo`-kind calls, `todos` carries the full post-call task list (`TodoItem` entries: `text` + `status` — `not-started`, `in-progress`, `completed`, or `abandoned`) |
 | `Payload` | `payload` | Typed payload forms (`*Payload` structs) for adapters/tests |
 
 ## Typed payloads
