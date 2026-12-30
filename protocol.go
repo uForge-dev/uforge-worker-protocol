@@ -159,7 +159,7 @@ const (
 // move together: a release bumps the tag and, when the wire changes,
 // this constant. See docs/VERSIONING.md. Plan 31 in the uForge repo
 // adds HELLO identity + negotiation on top of this version.
-const ProtocolVersion = "0.0.3"
+const ProtocolVersion = "0.1.0"
 
 // ProtocolMajor returns the MAJOR component of ProtocolVersion — the
 // compatibility boundary negotiation compares (plan 31).
@@ -324,7 +324,11 @@ type Frame struct {
 	// (a dialog, a tool-policy ask, or a plain-text question); the
 	// watchdog values mean the Citadel paused the Quest because the
 	// turn ended or stalled without the agent asking anything, so
-	// Question carries the agent's closing text, not a question.
+	// Question carries the agent's closing text, not a question;
+	// harness_killed means the harness process died (e.g. OOM-killed
+	// at the container memory cap) and the Citadel paused the Quest
+	// for resume instead of failing it, so Question carries the
+	// harness's exit message, not a question.
 	PauseReason string `json:"pause_reason,omitempty"`
 	Kind        string `json:"kind,omitempty"`
 	Path        string `json:"path,omitempty"`
@@ -462,10 +466,14 @@ const (
 // silently (it considers itself done) or stalled and automatic
 // restarts were exhausted — the frame's Question then carries the
 // agent's last text as context, and clients must not present it as
-// a question the agent posed.
+// a question the agent posed. harness_killed means the harness
+// process itself died (e.g. SIGKILL from the container memory cap)
+// and the Citadel paused the Quest for resume instead of failing
+// it — the frame's Question carries the harness exit message.
 const (
-	PauseReasonTurnSettled = "turn_settled"
-	PauseReasonTurnStalled = "turn_stalled"
+	PauseReasonTurnSettled   = "turn_settled"
+	PauseReasonTurnStalled   = "turn_stalled"
+	PauseReasonHarnessKilled = "harness_killed"
 )
 
 // Session-start phases carried by STARTING frames, in start order: the

@@ -19,7 +19,7 @@ code in the same change (see `AGENTS.md`).
 | --- | --- | --- | --- |
 | `LOG` | `LogEvent` | `stream`, `line` | One line of harness output (stdout/stderr) |
 | `PROMPT_SENT` | `PromptSentEvent` | `prompt`, `actor_user_id`, `actor_name` | The prompt delivered to the harness, attributed to its sender |
-| `INPUT_REQUIRED` | `InputRequiredEvent` | `question`, `options`, `pause_reason`, `checkpoint_commit` | The agent asked something (or a tool-policy ask); the Quest pauses. `pause_reason` empty = agent asked; `turn_settled`/`turn_stalled` = watchdog pause (agent asked nothing) |
+| `INPUT_REQUIRED` | `InputRequiredEvent` | `question`, `options`, `pause_reason`, `checkpoint_commit` | The agent asked something (or a tool-policy ask); the Quest pauses. `pause_reason` empty = agent asked; `turn_settled`/`turn_stalled` = watchdog pause (agent asked nothing); `harness_killed` = the harness process died (e.g. OOM-killed) and the Citadel paused the Quest for resume instead of failing it |
 | `ARTIFACT` | `ArtifactEvent` | `kind`, `path`, `caption` | A produced artifact (`artifact://`, `state://`, or `http(s)://` only) |
 | `PR_READY` | `PRReadyEvent` | `pr_url`, `summary` | The harness considers the work ready to publish |
 | `COMPLETED` | `CompletedEvent` | `summary` | Harness finished cleanly |
@@ -62,7 +62,7 @@ emit them; the Citadel never sends them over the Golem socket.
 
 | Field | JSON | Used by |
 | --- | --- | --- |
-| `PauseReason` | `pause_reason` | `INPUT_REQUIRED` — `""` (agent asked), `turn_settled`, `turn_stalled` |
+| `PauseReason` | `pause_reason` | `INPUT_REQUIRED` — `""` (agent asked), `turn_settled`, `turn_stalled`, `harness_killed` |
 | `Phase` | `phase` | `STARTING` — `golem`, `harness`, `model` |
 | `CheckpointCommit` | `checkpoint_commit` | `INPUT_REQUIRED` — SHA the harness checkpointed before pausing |
 | `ActorUserID` / `ActorName` | `actor_user_id` / `actor_name` | Operator-action frames (`PROMPT_SENT`, `STEER_INPUT`) for attribution |

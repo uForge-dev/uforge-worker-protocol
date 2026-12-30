@@ -74,6 +74,16 @@ TODO it leaves), commits as `github-actions[bot]`, tags
 
 ## Changelog
 
+### 0.1.0 (2026-12-30)
+
+Additive: new `PauseReasonHarnessKilled` (`harness_killed`) value for
+`INPUT_REQUIRED` frames — the Citadel pauses a Quest whose harness
+process died (e.g. SIGKILL from the container memory cap) for resume
+instead of failing it, and tags the pause so clients can say so.
+Consumers that switch on `pause_reason` should tolerate the new value
+(treat unknown non-empty values like the watchdog pauses: the agent
+asked nothing).
+
 ### 0.0.3 (2026-12-28)
 
 Documentation clarification: `TodoItem.Status` may also be
